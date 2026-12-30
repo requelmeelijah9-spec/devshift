@@ -1,8 +1,3 @@
-__pycache__/
-*.py[cod]
-*.db
-*.sqlite3
-.venv/
-venv/
+js/config.js
 .DS_Store
 *.local

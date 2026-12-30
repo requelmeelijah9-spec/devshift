@@ -25,7 +25,17 @@ export function saveLocalState(state) {
   }
 }
 
-export function createSyncClient(onStatus) {
+/**
+ * Offline-first sync client for Supabase PostgREST.
+ *
+ * When `supabaseUrl`, `publishableKey`, and an authenticated `session`
+ * (`{ accessToken, userId }`) are provided, progress automatically syncs
+ * with `public.user_progress`. Otherwise it stays in localStorage mode.
+ */
+export function createSyncClient(onStatus, config = {}) {
+  const url = (config.supabaseUrl || "").replace(/\/+$/, "");
+  const key = config.publishableKey || "";
+  let session = config.session || null;
   let online = false;
   let timer = null;
 
@@ -34,29 +44,44 @@ export function createSyncClient(onStatus) {
     onStatus?.(online);
   };
 
+  const canSync = () => Boolean(url && key && session?.accessToken && session?.userId);
+
+  const headers = (extra = {}) => ({
+    apikey: key,
+    Authorization: `Bearer ${session.accessToken}`,
+    Accept: "application/json",
+    ...extra,
+  });
+
+  function setSession(nextSession) {
+    session = nextSession;
+    if (!canSync()) setOnline(false);
+  }
+
   async function pull(currentState) {
-    if (location.protocol === "file:") {
+    if (!canSync()) {
       setOnline(false);
       return currentState;
     }
     try {
-      const res = await fetch("/api/state", { headers: { Accept: "application/json" } });
-      if (!res.ok) throw new Error("API unavailable");
-      const remote = await res.json();
+      const endpoint = `${url}/rest/v1/user_progress?user_id=eq.${encodeURIComponent(
+        session.userId,
+      )}&select=done,lang,theme,drafts,updated_at`;
+      const res = await fetch(endpoint, { headers: headers() });
+      if (!res.ok) throw new Error(`Supabase GET failed (${res.status})`);
+      const rows = await res.json();
       setOnline(true);
+
+      const remote = Array.isArray(rows) ? rows[0] : null;
       if (remote && Array.isArray(remote.done)) {
-        const hasRemoteData =
-          remote.updated_at !== null || remote.done.length > 0;
-        if (hasRemoteData) {
-          const merged = {
-            done: remote.done,
-            lang: remote.lang === "py" ? "py" : "ts",
-            theme: remote.theme === "light" ? "light" : "dark",
-            drafts: remote.drafts && typeof remote.drafts === "object" ? remote.drafts : {},
-          };
-          saveLocalState(merged);
-          return merged;
-        }
+        const merged = {
+          done: remote.done,
+          lang: remote.lang === "py" ? "py" : "ts",
+          theme: remote.theme === "light" ? "light" : "dark",
+          drafts: remote.drafts && typeof remote.drafts === "object" ? remote.drafts : {},
+        };
+        saveLocalState(merged);
+        return merged;
       }
       return currentState;
     } catch {
@@ -66,18 +91,24 @@ export function createSyncClient(onStatus) {
   }
 
   function push(state) {
-    if (!online || location.protocol === "file:") return;
+    if (!canSync() || !online) return;
     clearTimeout(timer);
     timer = setTimeout(async () => {
       try {
-        const res = await fetch("/api/state", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
+        const endpoint = `${url}/rest/v1/user_progress?on_conflict=user_id`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: headers({
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates",
+          }),
           body: JSON.stringify({
+            user_id: session.userId,
             done: state.done,
             lang: state.lang,
             theme: state.theme,
             drafts: state.drafts,
+            updated_at: new Date().toISOString(),
           }),
         });
         if (!res.ok) setOnline(false);
@@ -87,5 +118,5 @@ export function createSyncClient(onStatus) {
     }, 350);
   }
 
-  return { pull, push };
+  return { pull, push, setSession };
 }

@@ -4,7 +4,7 @@ A study roadmap for developers moving into AI engineering.
 
 ## Architecture
 
-Zero-build **Vanilla HTML / CSS / ES Modules** frontend with an optional **FastAPI + SQLite** backend for progress sync and custom snippets.
+Zero-build **Vanilla HTML / CSS / ES Modules** frontend backed by **Supabase** (Postgres + Auth + Row Level Security). Works offline-first in `localStorage` with no backend setup required.
 
 ```text
 index.html            # Semantic shell (no bundler required)
@@ -13,13 +13,12 @@ css/
   app.css             # Layout, cards, labs, command palette
 js/
   main.js             # Entry point
+  config.example.js   # Supabase URL & publishable key template
   data/               # Roadmap, TS/Python samples, exercises, patterns
-  lib/                # Syntax highlighter, Web Worker runner, storage/sync
+  lib/                # Syntax highlighter, Web Worker runner, Supabase sync
   ui/                 # Hero diff, roadmap, patterns, cost lab, palette
-backend/
-  main.py             # FastAPI API + static file serving
-  db.py               # SQLite schema and helpers
-  requirements.txt    # fastapi, uvicorn
+supabase/
+  schema.sql          # Tables, indexes, explicit grants, and RLS policies
 ```
 
 ## Features
@@ -30,11 +29,9 @@ backend/
 - **Architecture Patterns** — Expandable flow diagrams with common failure modes.
 - **Model Cost Estimator** — Estimate monthly token costs and small-model routing savings.
 - **Command Palette** — Search and jump to modules with `Ctrl+K` / `⌘K`.
-- **Offline-First + Optional Sync** — Works in `localStorage` by default; auto-syncs with FastAPI + SQLite when served from the backend.
+- **Offline-First + Supabase Sync** — Defaults to `localStorage`; syncs to `public.user_progress` via PostgREST when connected with an authenticated user session.
 
 ## Run Locally
-
-### Frontend only (offline-first, no build step)
 
 Serve the folder with any static server (ES modules require HTTP):
 
@@ -44,17 +41,8 @@ python -m http.server 8000
 
 Then open `http://localhost:8000`.
 
-### Full stack (Vanilla frontend + FastAPI + SQLite)
+## Supabase Setup
 
-```bash
-pip install -r backend/requirements.txt
-uvicorn backend.main:app --reload
-```
-
-Open `http://127.0.0.1:8000` — the header badge switches from **Local** to **Synced**.
-
-### API Endpoints
-
-- `GET /api/health` — Health check
-- `GET /api/state` / `PUT /api/state` — Load or save progress, theme, language, and drafts
-- `GET /api/snippets` / `POST /api/snippets` / `DELETE /api/snippets/{id}` — Manage custom code snippets
+1. Create a Supabase project (nearest available region to East Africa is `eu-central-1` / Frankfurt).
+2. Run [`supabase/schema.sql`](supabase/schema.sql) in **SQL Editor → New query** to create `public.user_progress`, `public.snippets`, indexes, and RLS policies.
+3. Copy `js/config.example.js` to `js/config.js` and add your **Project URL** and **publishable key** (never use `service_role` in frontend code).

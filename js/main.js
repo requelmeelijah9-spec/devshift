@@ -13,7 +13,7 @@ const sync = createSyncClient((online) => {
   syncBadge.textContent = online ? "Synced" : "Local";
   syncBadge.classList.toggle("online", online);
   syncBadge.title = online
-    ? "Synced with FastAPI + SQLite backend"
+    ? "Synced with Supabase"
     : "Offline-first localStorage mode";
 });
 
@@ -66,7 +66,7 @@ initPatterns();
 initCostLab();
 roadmap.render();
 
-// Optional: hydrate from FastAPI backend when served via uvicorn.
+// Optional: hydrate from Supabase when configured with a user session.
 sync.pull(state).then((merged) => {
   if (merged !== state) {
     state = merged;
