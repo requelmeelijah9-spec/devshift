@@ -1,0 +1,75 @@
+import { createSyncClient, loadLocalState, saveLocalState } from "./lib/store.js";
+import { initCostLab } from "./ui/costLab.js";
+import { initHero } from "./ui/hero.js";
+import { initPalette } from "./ui/palette.js";
+import { initPatterns } from "./ui/patterns.js";
+import { createRoadmapUI } from "./ui/roadmap.js";
+
+let state = loadLocalState();
+
+const syncBadge = document.getElementById("sync-status");
+const sync = createSyncClient((online) => {
+  if (!syncBadge) return;
+  syncBadge.textContent = online ? "Synced" : "Local";
+  syncBadge.classList.toggle("online", online);
+  syncBadge.title = online
+    ? "Synced with FastAPI + SQLite backend"
+    : "Offline-first localStorage mode";
+});
+
+function persist(nextState) {
+  state = nextState;
+  saveLocalState(state);
+  sync.push(state);
+}
+
+const roadmap = createRoadmapUI(() => state, persist);
+const palette = initPalette((id) => roadmap.jump(id));
+
+document.getElementById("search").addEventListener("click", () => palette.open());
+
+document.getElementById("theme").addEventListener("click", () => {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  persist(state);
+  roadmap.render();
+});
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-lang]");
+  if (!btn) return;
+  state.lang = btn.dataset.lang;
+  persist(state);
+  roadmap.render();
+});
+
+let armed = false;
+document.getElementById("reset").addEventListener("click", (e) => {
+  const btn = e.currentTarget;
+  if (!armed) {
+    armed = true;
+    btn.textContent = "Press again to erase progress";
+    setTimeout(() => {
+      armed = false;
+      btn.textContent = "Reset progress";
+    }, 4000);
+    return;
+  }
+  armed = false;
+  btn.textContent = "Reset progress";
+  state.done = [];
+  persist(state);
+  roadmap.render();
+});
+
+initHero();
+initPatterns();
+initCostLab();
+roadmap.render();
+
+// Optional: hydrate from FastAPI backend when served via uvicorn.
+sync.pull(state).then((merged) => {
+  if (merged !== state) {
+    state = merged;
+    roadmap.render();
+  }
+});
