@@ -3,33 +3,60 @@
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 
-  --bg: #09090b;
-  --card: #16161b;
-  --code-bg: #0d0d11;
-  --hover: #1e1e25;
-  --line: #ffffff1c;
-  --text: #f4f4f5;
-  --sub: #a1a1aa;
-  --mut: #8b8b94;
+  /* Obsidian Design System */
+  --bg: #0b0d10;
+  --card: #13161c;
+  --card-2: #181c24;
+  --code-bg: #090b0e;
+  --hover: #1a1f28;
+  --line: #232833;
+  --line-strong: #313847;
+
+  --text: #f2f4f8;
+  --sub: #9ca3b5;
+  --mut: #7c8496;
+
+  /* Crisp accents */
   --cy: #22d3ee;
-  --em: #34d399;
-  --bad: #e11d48;
-  --on: #061318;
+  --cy-soft: rgba(34, 211, 238, 0.12);
+  --em: #10b981;
+  --em-soft: rgba(16, 185, 129, 0.13);
+  --bad: #f43f5e;
+  --bad-soft: rgba(244, 63, 94, 0.12);
+  --amber: #f59e0b;
+  --on: #041216;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
+
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --bg: #f8fafc;
+  --bg: #f6f8fb;
   --card: #ffffff;
-  --code-bg: #0d0d11;
-  --hover: #f1f5f9;
-  --line: #0f172a22;
-  --text: #0f172a;
+  --card-2: #f1f4f9;
+  --code-bg: #0d1016;
+  --hover: #eef2f7;
+  --line: #dce2ec;
+  --line-strong: #c2cbd9;
+
+  --text: #0b1018;
   --sub: #475569;
-  --mut: #5b6678;
-  --cy: #0e7490;
-  --em: #047857;
+  --mut: #64748b;
+
+  --cy: #0891b2;
+  --cy-soft: rgba(8, 145, 178, 0.1);
+  --em: #059669;
+  --em-soft: rgba(5, 150, 105, 0.1);
   --bad: #e11d48;
+  --bad-soft: rgba(225, 29, 72, 0.1);
+  --amber: #d97706;
   --on: #ffffff;
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+
   color-scheme: light;
 }

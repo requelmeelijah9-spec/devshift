@@ -1,20 +1,33 @@
-const STORAGE_KEY = "devshift";
+const STORAGE_KEY = "devshift_v2";
+
+const DEFAULT_STATE = () => ({
+  done: [],
+  firstWin: false,
+  lang: "ts",
+  theme: "dark",
+  drafts: {},
+  onboardingDraft: null,
+});
 
 export function loadLocalState() {
-  let state = { done: [], lang: "ts", theme: "dark", drafts: {} };
+  const base = DEFAULT_STATE();
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (raw && Array.isArray(raw.done)) {
-      state = {
-        ...state,
+      return {
+        ...base,
         ...raw,
+        firstWin: Boolean(raw.firstWin),
+        lang: raw.lang === "py" ? "py" : "ts",
+        theme: raw.theme === "light" ? "light" : "dark",
         drafts: raw.drafts && typeof raw.drafts === "object" ? raw.drafts : {},
+        onboardingDraft: typeof raw.onboardingDraft === "string" ? raw.onboardingDraft : null,
       };
     }
   } catch {
-    // Ignore storage errors (private mode, quota, etc.)
+    // Ignore storage errors (private browsing, quota, etc.)
   }
-  return state;
+  return base;
 }
 
 export function saveLocalState(state) {
@@ -26,16 +39,22 @@ export function saveLocalState(state) {
 }
 
 /**
- * Offline-first sync client for Supabase PostgREST.
+ * FastAPI / SQLite-ready sync adapter.
  *
- * When `supabaseUrl`, `publishableKey`, and an authenticated `session`
- * (`{ accessToken, userId }`) are provided, progress automatically syncs
- * with `public.user_progress`. Otherwise it stays in localStorage mode.
+ * Defaults to zero-dependency offline `localStorage` mode.
+ * When `config.apiBaseUrl` (e.g. "http://127.0.0.1:8000") is provided,
+ * it syncs progress via:
+ *   GET  {apiBaseUrl}/api/progress
+ *   PUT  {apiBaseUrl}/api/progress
  */
 export function createSyncClient(onStatus, config = {}) {
-  const url = (config.supabaseUrl || "").replace(/\/+$/, "");
-  const key = config.publishableKey || "";
-  let session = config.session || null;
+  const baseUrl = (config.apiBaseUrl || "").replace(/\/+$/, "");
+  const headers = (extra = {}) => ({
+    Accept: "application/json",
+    ...(config.token ? { Authorization: `Bearer ${config.token}` } : {}),
+    ...extra,
+  });
+
   let online = false;
   let timer = null;
 
@@ -44,41 +63,23 @@ export function createSyncClient(onStatus, config = {}) {
     onStatus?.(online);
   };
 
-  const canSync = () => Boolean(url && key && session?.accessToken && session?.userId);
-
-  const headers = (extra = {}) => ({
-    apikey: key,
-    Authorization: `Bearer ${session.accessToken}`,
-    Accept: "application/json",
-    ...extra,
-  });
-
-  function setSession(nextSession) {
-    session = nextSession;
-    if (!canSync()) setOnline(false);
-  }
-
   async function pull(currentState) {
-    if (!canSync()) {
+    if (!baseUrl) {
       setOnline(false);
       return currentState;
     }
     try {
-      const endpoint = `${url}/rest/v1/user_progress?user_id=eq.${encodeURIComponent(
-        session.userId,
-      )}&select=done,lang,theme,drafts,updated_at`;
-      const res = await fetch(endpoint, { headers: headers() });
-      if (!res.ok) throw new Error(`Supabase GET failed (${res.status})`);
-      const rows = await res.json();
+      const res = await fetch(`${baseUrl}/api/progress`, { headers: headers() });
+      if (!res.ok) throw new Error(`GET /api/progress failed (${res.status})`);
+      const remote = await res.json();
       setOnline(true);
 
-      const remote = Array.isArray(rows) ? rows[0] : null;
       if (remote && Array.isArray(remote.done)) {
         const merged = {
-          done: remote.done,
-          lang: remote.lang === "py" ? "py" : "ts",
-          theme: remote.theme === "light" ? "light" : "dark",
-          drafts: remote.drafts && typeof remote.drafts === "object" ? remote.drafts : {},
+          ...DEFAULT_STATE(),
+          ...currentState,
+          ...remote,
+          drafts: remote.drafts && typeof remote.drafts === "object" ? remote.drafts : currentState.drafts,
         };
         saveLocalState(merged);
         return merged;
@@ -91,32 +92,29 @@ export function createSyncClient(onStatus, config = {}) {
   }
 
   function push(state) {
-    if (!canSync() || !online) return;
+    if (!baseUrl || !online) return;
     clearTimeout(timer);
     timer = setTimeout(async () => {
       try {
-        const endpoint = `${url}/rest/v1/user_progress?on_conflict=user_id`;
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: headers({
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates",
-          }),
+        const res = await fetch(`${baseUrl}/api/progress`, {
+          method: "PUT",
+          headers: headers({ "Content-Type": "application/json" }),
           body: JSON.stringify({
-            user_id: session.userId,
             done: state.done,
+            firstWin: state.firstWin,
             lang: state.lang,
             theme: state.theme,
             drafts: state.drafts,
-            updated_at: new Date().toISOString(),
+            onboardingDraft: state.onboardingDraft,
+            updatedAt: new Date().toISOString(),
           }),
         });
         if (!res.ok) setOnline(false);
       } catch {
         setOnline(false);
       }
-    }, 350);
+    }, 300);
   }
 
-  return { pull, push, setSession };
+  return { pull, push };
 }

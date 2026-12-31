@@ -1,39 +1,47 @@
-# DevShift
+# DevShift V2
 
-A study roadmap for developers moving into AI engineering.
+An obsidian-themed, interactive transition platform for developers moving into AI engineering.
 
 ## Architecture
 
-Zero-build **Vanilla HTML / CSS / ES Modules** frontend backed by **Supabase** (Postgres + Auth + Row Level Security). Works offline-first in `localStorage` with no backend setup required.
+Zero-dependency **Vanilla HTML / CSS / ES Modules** frontend with a **FastAPI/SQLite-ready** sync adapter (`js/lib/store.js`). Starts completely clean at **0%** for every new user in `localStorage`—no mock data, no hardcoded profiles, no build step required.
 
 ```text
-index.html            # Semantic shell (no bundler required)
+index.html              # Semantic shell + 30-second First Win hero
 css/
-  tokens.css          # Obsidian dark & light theme tokens
-  app.css             # Layout, cards, labs, command palette
+  tokens.css            # Obsidian Design System tokens (#0B0D10 / #13161C / #232833)
+  app.css               # Glass header, split sandboxes, milestone strip, micro-interactions
 js/
-  main.js             # Entry point
-  config.example.js   # Supabase URL & publishable key template
-  data/               # Roadmap, TS/Python samples, exercises, patterns
-  lib/                # Syntax highlighter, Web Worker runner, Supabase sync
-  ui/                 # Hero diff, roadmap, patterns, cost lab, palette
-supabase/
-  schema.sql          # Tables, indexes, explicit grants, and RLS policies
+  main.js               # App entry point & state wiring
+  data/
+    codeSamples.js      # TypeScript & Python snippets across 15 modules
+    exercises.js        # 5 sandboxed JavaScript lab exercises
+    patterns.js         # Architecture patterns & failure modes
+    roadmap.js          # 5 phases, 15 modules, hero shift diffs
+  lib/
+    clipboard.js        # One-click copy helper with visual confirmation
+    highlight.js        # Lightweight syntax highlighter
+    runner.js           # Sandboxed Web Worker test runner (2s timeout)
+    store.js            # localStorage persistence + FastAPI/SQLite sync adapter
+  ui/
+    costLab.js          # Token & model routing cost estimator
+    firstWin.js         # 30-second onboarding live playground
+    hero.js             # Compact before/after shift switcher
+    palette.js          # Command palette (Ctrl+K / ⌘K)
+    patterns.js         # Expandable architecture pattern flows
+    roadmap.js          # Phase milestone tracker + side-by-side lab sandboxes
 ```
 
-## Features
+## Features in V2
 
-- **15 Trackable Modules** — Check off modules across 5 phases with segmented progress bars.
-- **TypeScript & Python Samples** — Switch code examples between TS and Python.
-- **5 Interactive JS Labs** — Repair JavaScript exercises in a sandboxed Web Worker.
-- **Architecture Patterns** — Expandable flow diagrams with common failure modes.
-- **Model Cost Estimator** — Estimate monthly token costs and small-model routing savings.
-- **Command Palette** — Search and jump to modules with `Ctrl+K` / `⌘K`.
-- **Offline-First + Supabase Sync** — Defaults to `localStorage`; syncs to `public.user_progress` via PostgREST when connected with an authenticated user session.
+- **Obsidian Design System** — `#0B0D10` canvas, `#13161C` elevated cards, `#232833` subtle borders, crisp emerald (`#10B981`) and cyan (`#22D3EE`) accents, plus a Light theme toggle.
+- **30-Second Onboarding ("First Win")** — Drops new devs straight into an editable, sandboxed playground above the fold with instant pass/fail confirmation.
+- **Interactive Lab Modules** — Side-by-side editor and live test-output pane with one-click Copy, Reset, and auto-completion when all checks pass.
+- **Clean Progress Milestones** — 5-phase milestone strip starting at `0%` in `localStorage`, with clickable phase jump buttons and `Ctrl+K` / `⌘K` search.
 
 ## Run Locally
 
-Serve the folder with any static server (ES modules require HTTP):
+Serve the folder over HTTP (ES modules require a local server):
 
 ```bash
 python -m http.server 8000
@@ -41,8 +49,9 @@ python -m http.server 8000
 
 Then open `http://localhost:8000`.
 
-## Supabase Setup
+## Optional FastAPI / SQLite Sync Contract
 
-1. Create a Supabase project (nearest available region to East Africa is `eu-central-1` / Frankfurt).
-2. Run [`supabase/schema.sql`](supabase/schema.sql) in **SQL Editor → New query** to create `public.user_progress`, `public.snippets`, indexes, and RLS policies.
-3. Copy `js/config.example.js` to `js/config.js` and add your **Project URL** and **publishable key** (never use `service_role` in frontend code).
+To hook up user accounts or synced snippets later, pass `{ apiBaseUrl: "http://127.0.0.1:8000" }` to `createSyncClient` in `js/main.js` and expose:
+
+- `GET /api/progress` → returns `{ done, firstWin, lang, theme, drafts, onboardingDraft }`
+- `PUT /api/progress` → persists the JSON payload in SQLite

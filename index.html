@@ -3,16 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>DevShift — AI Engineering Roadmap</title>
-  <meta name="description" content="A study roadmap for developers moving into AI engineering. Track 15 modules, switch code samples between TypeScript and Python, estimate model costs, and search with a command palette.">
+  <title>DevShift V2 — Interactive AI Engineering Transition Platform</title>
+  <meta name="description" content="Obsidian-themed interactive roadmap for developers moving into AI engineering. Start with a 30-second First Win playground, run side-by-side lab sandboxes, and track milestones in localStorage.">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <header>
     <div class="wrap">
-      <strong class="grow">DevShift</strong>
-      <span id="sync-status" class="sync-badge" title="Local offline-first mode">Local</span>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">DS</span>
+        <strong>DevShift</strong>
+        <span class="ver-pill">V2</span>
+      </div>
+      <span id="sync-status" class="sync-badge" title="Offline-first localStorage mode (FastAPI/SQLite-ready)">Local</span>
       <button type="button" data-lang="ts">TS</button>
       <button type="button" data-lang="py">Python</button>
       <button type="button" id="search" aria-label="Search (Ctrl+K)">Search</button>
@@ -22,24 +26,84 @@
 
   <main class="wrap">
     <section class="hero">
-      <div>
-        <h1>From writing logic to shipping AI systems</h1>
-        <p>Your engineering instincts still apply. Learn what changes in 15 modules.</p>
+      <div class="hero-copy">
+        <span class="eyebrow">AI Engineering Guide for Developers</span>
+        <h1>Learn how AI systems differ from regular code</h1>
+        <p class="hero-lead">Already know how to build software? You don’t need to start over. DevShift is a hands-on roadmap that walks you through <strong>15 practical modules</strong>, side-by-side <strong>TypeScript &amp; Python</strong> examples, and <strong>interactive browser labs</strong>—with no account or setup required.</p>
+        <div class="hero-cta">
+          <button type="button" class="main" id="start-roadmap">Start Module 1.1</button>
+          <button type="button" class="ghost-cta" id="focus-demo">Try the 30s demo →</button>
+        </div>
+
+        <div class="diff-compact">
+          <div class="diff-head">
+            <span>What changes · <span id="dt"></span></span>
+            <button type="button" class="ghost-btn" id="more">Next example</button>
+          </div>
+          <div class="del" id="dd"></div>
+          <div class="add" id="da"></div>
+        </div>
       </div>
-      <div class="diff">
-        <span id="dt"></span>
-        <div class="del" id="dd"></div>
-        <div class="add" id="da"></div>
-        <button type="button" id="more">Show another change</button>
+
+      <div class="playground" id="first-win">
+        <div class="pg-bar">
+          <div class="pg-title">
+            <span>Try it: 30-second demo</span>
+            <span class="pg-badge" id="fw-badge">Optional warm-up</span>
+          </div>
+          <div class="lab-actions">
+            <button type="button" class="ghost-btn" id="fw-copy">Copy</button>
+            <button type="button" class="ghost-btn" id="fw-reset">Reset</button>
+          </div>
+        </div>
+        <div class="pg-body">
+          <p class="pg-task"><strong>Why this matters:</strong> In AI apps, you never blindly trust model output—your code enforces limits. Fix <code>retries</code> below so it never exceeds <code>2</code> (use <code>Math.min(data.retries, 2)</code>), then press <strong>Run check</strong>.</p>
+          <textarea class="pg-editor" id="fw-code" spellcheck="false" aria-label="First Win playground editor"></textarea>
+          <div class="pg-actions">
+            <button type="button" class="em-btn" id="fw-run">Run check</button>
+            <span class="spacer"></span>
+            <span class="up-sub">Runs safely in your browser</span>
+          </div>
+          <div class="pg-preview" id="fw-out" aria-live="polite">
+            <p class="lab-empty">Live test results will appear here when you run the check.</p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <div class="up">
-      <span id="count"></span>
-      <b id="nt"></b>
+    <section class="intro-steps" aria-label="How DevShift works">
+      <div class="step-card">
+        <span class="step-num">01</span>
+        <strong>See what actually changes</strong>
+        <p>Short before-and-after lessons covering tokens, structured outputs, RAG, tool safety, and evals.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">02</span>
+        <strong>Practice in browser sandboxes</strong>
+        <p>5 hands-on labs run locally in a Web Worker with instant pass/fail feedback—no API keys needed.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">03</span>
+        <strong>Track at your own pace</strong>
+        <p>Starts clean at 0% and saves your progress automatically in <code>localStorage</code>.</p>
+      </div>
+    </section>
+
+    <section class="up" aria-label="Developer progress milestones">
+      <div class="up-top">
+        <div class="up-stat">
+          <span class="pct" id="pct">0%</span>
+          <span class="up-sub" id="count">0 of 15 milestones complete</span>
+        </div>
+        <div class="up-next">
+          <span class="up-sub">Next:</span>
+          <b id="nt"></b>
+          <button type="button" class="main" id="next"></button>
+        </div>
+      </div>
       <progress id="bar" max="15" value="0" aria-label="Roadmap progress"></progress>
-      <button type="button" class="main" id="next"></button>
-    </div>
+      <div class="milestones" id="milestones"></div>
+    </section>
 
     <div class="row" role="group" aria-label="Filter modules">
       <button type="button" data-f="all">All</button>
@@ -50,24 +114,26 @@
     <div id="map"></div>
 
     <h2>Architecture patterns</h2>
-    <p>Open one to see its flow and where it usually breaks.</p>
+    <p>Expand a pattern to inspect its flow and primary failure mode.</p>
     <div id="pats"></div>
 
     <h2>Token and cost lab</h2>
-    <p>Illustrative rates, not vendor quotes: small model $0.15 input and $0.60 output per million tokens, flagship $15 and $60.</p>
-    <label>Input tokens per request: <b id="vi"></b>
-      <input type="range" id="i" min="100" max="20000" step="100" value="1500">
-    </label>
-    <label>Output tokens per request: <b id="vo"></b>
-      <input type="range" id="o" min="50" max="2000" step="50" value="300">
-    </label>
-    <label>Requests per day: <b id="vd"></b>
-      <input type="range" id="d" min="100" max="50000" step="100" value="5000">
-    </label>
-    <label>Share routed to the small model: <b id="vr"></b>
-      <input type="range" id="r" min="0" max="100" step="5" value="80">
-    </label>
-    <p id="cost" aria-live="polite"></p>
+    <div class="cost-card">
+      <p>Illustrative rates, not vendor quotes: small model $0.15 input and $0.60 output per million tokens, flagship $15 and $60.</p>
+      <label>Input tokens per request: <b id="vi"></b>
+        <input type="range" id="i" min="100" max="20000" step="100" value="1500">
+      </label>
+      <label>Output tokens per request: <b id="vo"></b>
+        <input type="range" id="o" min="50" max="2000" step="50" value="300">
+      </label>
+      <label>Requests per day: <b id="vd"></b>
+        <input type="range" id="d" min="100" max="50000" step="100" value="5000">
+      </label>
+      <label>Share routed to the small model: <b id="vr"></b>
+        <input type="range" id="r" min="0" max="100" step="5" value="80">
+      </label>
+      <p id="cost" aria-live="polite"></p>
+    </div>
 
     <footer>
       <button type="button" id="reset">Reset progress</button>
@@ -75,7 +141,7 @@
   </main>
 
   <dialog id="pal" aria-label="Command palette">
-    <input id="q" placeholder="Search modules" autocomplete="off" aria-label="Search modules">
+    <input id="q" placeholder="Search modules (e.g. RAG, streaming, 2.1)" autocomplete="off" aria-label="Search modules">
     <div id="results"></div>
   </dialog>
 
