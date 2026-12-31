@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>DevShift — Interactive AI Engineering Transition Platform</title>
   <meta name="description" content="Obsidian-themed interactive roadmap for developers moving into AI engineering. Start with a 30-second First Win playground, run side-by-side lab sandboxes, and track milestones in localStorage.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
@@ -20,6 +21,9 @@
       <button type="button" data-lang="py">Python</button>
       <button type="button" id="search" aria-label="Search (Ctrl+K)">Search</button>
       <button type="button" id="theme">Light</button>
+      <span id="auth-slot" class="auth-slot">
+        <a href="auth.html" class="header-cta">Sign in</a>
+      </span>
     </div>
   </header>
 

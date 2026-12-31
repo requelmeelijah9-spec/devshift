@@ -1,4 +1,5 @@
 import { MODULES } from "../data/roadmap.js";
+import { esc } from "../lib/highlight.js";
 
 export function initPalette(onJump) {
   const pal = document.getElementById("pal");
@@ -16,7 +17,7 @@ export function initPalette(onJump) {
       hits
         .map(
           (m, i) =>
-            `<button type="button" class="${i === sel ? "sel" : ""}" data-go="${m.id}">${m.id} ${m.t}</button>`,
+            `<button type="button" class="${i === sel ? "sel" : ""}" data-go="${esc(m.id)}">${esc(m.id)} ${esc(m.t)}</button>`,
         )
         .join("") || "<p>No module matches. Try a shorter word.</p>";
     results.querySelector(".sel")?.scrollIntoView({ block: "nearest" });

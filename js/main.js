@@ -1,3 +1,4 @@
+import { getSession, signOut } from "./lib/auth.js";
 import { createSyncClient, loadLocalState, saveLocalState } from "./lib/store.js";
 import { initCostLab } from "./ui/costLab.js";
 import { initFirstWin } from "./ui/firstWin.js";
@@ -6,21 +7,56 @@ import { initPalette } from "./ui/palette.js";
 import { initPatterns } from "./ui/patterns.js";
 import { createRoadmapUI } from "./ui/roadmap.js";
 
-let state = loadLocalState();
+const session = getSession();
+const userId = session?.userId || null;
+
+let state = loadLocalState(userId);
+
+const authSlot = document.getElementById("auth-slot");
+function renderAuthSlot() {
+  if (!authSlot) return;
+  authSlot.innerHTML = "";
+  if (session) {
+    const pill = document.createElement("span");
+    pill.className = "user-pill";
+    pill.title = session.email;
+    pill.textContent = session.name;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ghost-btn";
+    btn.textContent = "Sign out";
+    btn.addEventListener("click", () => {
+      signOut();
+      window.location.href = "auth.html";
+    });
+
+    authSlot.append(pill, btn);
+  } else {
+    const link = document.createElement("a");
+    link.href = "auth.html";
+    link.className = "header-cta";
+    link.textContent = "Sign in";
+    authSlot.append(link);
+  }
+}
 
 const syncBadge = document.getElementById("sync-status");
-const sync = createSyncClient((online) => {
-  if (!syncBadge) return;
-  syncBadge.textContent = online ? "Synced" : "Local";
-  syncBadge.classList.toggle("online", online);
-  syncBadge.title = online
-    ? "Synced with FastAPI/SQLite backend"
-    : "Offline-first localStorage mode (FastAPI/SQLite-ready)";
-});
+const sync = createSyncClient(
+  (online) => {
+    if (!syncBadge) return;
+    syncBadge.textContent = online ? "Synced" : "Local";
+    syncBadge.classList.toggle("online", online);
+    syncBadge.title = online
+      ? "Synced with FastAPI/SQLite backend"
+      : "Offline-first localStorage mode (FastAPI/SQLite-ready)";
+  },
+  { userId },
+);
 
 function persist(nextState) {
   state = nextState;
-  saveLocalState(state);
+  saveLocalState(state, userId);
   sync.push(state);
 }
 
@@ -76,6 +112,7 @@ document.getElementById("reset").addEventListener("click", (e) => {
   roadmap.render();
 });
 
+renderAuthSlot();
 initHero();
 initPatterns();
 initCostLab();
