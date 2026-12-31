@@ -1,4 +1,4 @@
-# DevShift V2
+# DevShift
 
 An obsidian-themed, interactive transition platform for developers moving into AI engineering.
 
@@ -32,7 +32,7 @@ js/
     roadmap.js          # Phase milestone tracker + side-by-side lab sandboxes
 ```
 
-## Features in V2
+## Features
 
 - **Obsidian Design System** — `#0B0D10` canvas, `#13161C` elevated cards, `#232833` subtle borders, crisp emerald (`#10B981`) and cyan (`#22D3EE`) accents, plus a Light theme toggle.
 - **30-Second Onboarding ("First Win")** — Drops new devs straight into an editable, sandboxed playground above the fold with instant pass/fail confirmation.
